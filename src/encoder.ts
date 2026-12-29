@@ -1,6 +1,6 @@
 import { NeonError } from './errors.ts';
 import { Scanner } from './scanner.ts';
-import { Chain, Entity, evaluateLiteral, isIntegerKey, MaxDepth, NeonDate } from './values.ts';
+import { Chain, Entity, evaluateLiteral, isIntegerKey, isTooLongNumber, MaxDepth, NeonDate } from './values.ts';
 
 
 export interface EncodeOptions {
@@ -151,7 +151,8 @@ class Encoder {
 		} else if (typeof value === 'boolean') {
 			return String(value);
 		} else if (typeof value === 'bigint') {
-			return value.toString();
+			const digits = value.toString();
+			return isTooLongNumber(digits) ? this.fail('an integer of more than 256 digits') : digits;
 		} else if (typeof value === 'number') {
 			return Number.isSafeInteger(value) && !Object.is(value, -0)
 				? String(value) // cannot be told from an integer; beyond 2^53 a number is a float, integers are bigint

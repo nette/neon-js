@@ -216,6 +216,7 @@ const SimpleTypes: Record<string, boolean | null> = {
 const DecimalPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const IntegerPattern = /^[+-]?\d+$/;
 const BasePattern = /^0(?:x[0-9a-fA-F]+|o[0-7]+|b[01]+)$/;
+const TooLongPattern = /^(?:[+-]?\d{257,}|0x[0-9a-fA-F]{257,}|0o[0-7]{257,}|0b[01]{257,})$/;
 
 const MaxSafe = BigInt(Number.MAX_SAFE_INTEGER);
 const Int64Max = 2n ** 63n - 1n;
@@ -230,6 +231,12 @@ export function evaluateNumber(text: string): number | bigint | undefined {
 		return Number(text);
 	}
 	return undefined;
+}
+
+
+/** Whether the text is an integer of more than 256 digits, which is not allowed. */
+export function isTooLongNumber(text: string): boolean {
+	return TooLongPattern.test(text);
 }
 
 

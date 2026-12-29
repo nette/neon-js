@@ -14,7 +14,7 @@ import {
 } from './nodes.ts';
 import { Cursor } from './position.ts';
 import type { Token, TokenKind } from './token.ts';
-import { Chain, EscapeError, evaluateString, Int64Max, isIntegerKey, literalKey, MaxDepth } from './values.ts';
+import { Chain, EscapeError, evaluateString, Int64Max, isIntegerKey, isTooLongNumber, literalKey, MaxDepth } from './values.ts';
 
 
 /** Parses NEON into the lossless syntax tree. */
@@ -26,6 +26,7 @@ export function parse(input: string): DocumentNode {
 type Expected = TokenKind | 'Newline';
 
 const TooDeep = 'Too deep nesting';
+const TooLong = 'Too long number';
 
 const Pairs: Partial<Record<TokenKind, TokenKind>> = {
 	OpenBracket: 'CloseBracket',
@@ -104,7 +105,7 @@ class Parser {
 		try {
 			return this.parseBlock(indent);
 		} catch (e) {
-			if (e instanceof NeonError && e.message !== TooDeep && indent.resolved?.endsWith('\t') && indent.line) {
+			if (e instanceof NeonError && ![TooDeep, TooLong].includes(e.message) && indent.resolved?.endsWith('\t') && indent.line) {
 				this.#i = indent.line.i;
 				this.#newlineTaken = indent.line.newlineTaken;
 				this.error('Invalid combination of tabs and spaces');
@@ -218,7 +219,7 @@ class Parser {
 			node = new StringNode(token);
 
 		} else if ((token = this.consumeToken('Literal'))) {
-			node = new LiteralNode(token);
+			node = this.createLiteral(token);
 
 		} else if (this.isNext('OpenBracket', 'OpenParen', 'OpenBrace')) {
 			node = this.parseBraces();
@@ -240,7 +241,7 @@ class Parser {
 		const entities = [new EntityNode(node, this.parseBraces())];
 		let token: Token | null;
 		while ((token = this.consumeToken('Literal'))) {
-			const head = new LiteralNode(token);
+			const head = this.createLiteral(token);
 			this.checkEntityHead(head);
 			if (this.isNext('OpenParen')) {
 				entities.push(new EntityNode(head, this.parseBraces()));
@@ -253,6 +254,14 @@ class Parser {
 		return entities.length === 1
 			? entities[0]!
 			: new EntityChainNode(entities);
+	}
+
+
+	private createLiteral(token: Token): LiteralNode {
+		if (isTooLongNumber(token.text)) {
+			this.error(TooLong, token);
+		}
+		return new LiteralNode(token);
 	}
 
 

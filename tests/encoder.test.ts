@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { decode, encode, Neon } from '../src/neon.ts';
+import { parse } from '../src/parser.ts';
 import { Chain, Entity, NeonDate } from '../src/values.ts';
 import { equal } from './typed.ts';
 
@@ -88,6 +89,24 @@ test('arrays nest at most 500 levels, in the parser and in the encoder', () => {
 	const start = performance.now(); // a block on the line of a dash is not tried with both indentations
 	expect(() => decode('- '.repeat(40) + 'x\n  {')).toThrow('Unexpected end');
 	expect(performance.now() - start).toBeLessThan(1000);
+});
+
+
+test('an integer has at most 256 digits, in the parser and in the encoder', () => {
+	const longest = 10n ** 256n - 1n;
+	expect(decode(encode([longest, -longest]))).toEqual([longest, -longest]);
+	expect(() => encode({ a: [longest + 1n] })).toThrow('an integer of more than 256 digits at a.0');
+	expect(() => encode(-longest - 1n)).toThrow('an integer of more than 256 digits');
+	expect(() => decode('0x' + 'f'.repeat(100_000))).toThrow('Too long number');
+	expect(decode('1'.repeat(100_000) + 'x')).toBe('1'.repeat(100_000) + 'x');
+
+	const text = 'a: 0x' + 'f'.repeat(256); // has more decimal digits than can be written
+	const document = parse(text);
+	document.setValue(['a'], decode(text.slice(3)));
+	expect(document.print()).toBe(text);
+	expect(() => encode(document.toValue())).toThrow('an integer of more than 256 digits at a');
+	expect(() => document.setValue(['a'], 16n ** 256n)).toThrow('an integer of more than 256 digits');
+	expect(document.print()).toBe(text);
 });
 
 

@@ -21,7 +21,7 @@ import {
 	ValueNode,
 } from './nodes.ts';
 import { findNeighbour, Token, type TokenKind, Trivia } from './token.ts';
-import { Chain, Entity, entriesOf, literalKey, MaxDepth, NeonDate, valuesEqual } from './values.ts';
+import { Chain, Entity, entriesOf, isTooLongNumber, literalKey, MaxDepth, NeonDate, valuesEqual } from './values.ts';
 
 
 /** What happens to the comments a removed item owns: the one on its line and those directly above it; the comments inside its value go with it. */
@@ -293,7 +293,8 @@ function styledScalar(old: ValueNode | null, value: unknown): ValueNode | null {
 			const radix = { x: 16, o: 8, b: 2 }[base[1] as 'x' | 'o' | 'b'];
 			let digits = value.toString(radix).padStart(base[2]!.length, '0');
 			digits = /[A-F]/.test(base[2]!) ? digits.toUpperCase() : digits;
-			return literal(`0${base[1]}${digits}`);
+			const res = `0${base[1]}${digits}`;
+			return isTooLongNumber(res) ? null : literal(res);
 		} else if (typeof value === 'boolean') {
 			const word = BooleanWords.find(([yes, no]) => text.toLowerCase() === yes || text.toLowerCase() === no);
 			if (word) {

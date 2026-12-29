@@ -40,11 +40,14 @@ covers what is specific to this implementation.
   two spaces: that costs time exponential in the number of nested dashes. Its indentation is a
   `PendingIndent`, decided on the line where the block first compares it; when a block decided
   for the tab fails, `parseDashBlock()` reports `Invalid combination of tabs and spaces` on that
-  line, which is where the attempt with spaces of 3.x fails. The differential runs show the
-  same results and errors as 3.x.
+  line, which is where the attempt with spaces of 3.x fails; only the errors of the limits stay as
+  they are. The differential runs show the same results and errors as 3.x.
 - **Arrays nest at most 500 levels** (`MaxDepth`): the parser counts them in `enter()`, the
   encoder and `checkDepth()` of editing refuse to create deeper ones, so recursion elsewhere
   stays far from the stack limit.
+- **An integer has at most 256 digits** (`isTooLongNumber()`): the parser refuses a longer literal,
+  the encoder a longer `bigint`, and editing leaves the base of the original where the new value
+  does not fit it. A value read in hexadecimal can be too long to encode, its decimal form is longer.
 - **Scalars are evaluated while parsing** (escapes, the reserved `!!chain`, implicit
   key overflow), so `parse()` rejects everything `decode()` would, and `neon-lint` only parses.
 - `verify()` checks after every parse that the tree holds exactly the tokens of the stream, by
