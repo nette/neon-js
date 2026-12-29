@@ -296,7 +296,7 @@ function floatKey(f: number): string {
 
 /** Whether a canonical key is an integer key: what PHP converts to an integer array key. */
 export function isIntegerKey(key: string): boolean {
-	if (!/^(?:0|-?[1-9]\d*)$/.test(key)) {
+	if (!/^(?:0|-?[1-9]\d{0,18})$/.test(key)) {
 		return false;
 	}
 	const n = BigInt(key);
